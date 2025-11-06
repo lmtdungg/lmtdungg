@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pi Car Controller</title>
+
+  <link href="bootstrap.min.css" rel="stylesheet" media="screen">
+  <script src="jquery.js"></script>
+
+  <script>
+    $(function () {
+      // Detect touch vs mouse
+      var isTouchDevice = ("ontouchstart" in document.documentElement);
+      var BUTTON_DOWN = isTouchDevice ? "touchstart" : "mousedown";
+      var BUTTON_UP   = isTouchDevice ? "touchend"   : "mouseup";
+
+      // Send movement command on press
+      $("button").on(BUTTON_DOWN, function () {
+        $.post("/cmd", this.id);
+      });
+
+      // Auto stop on release
+      $("button").on(BUTTON_UP, function () {
+        $.post("/cmd", "stop");
+      });
+
+      // Speed slider
+      $("input[type=range]").on("change input", function () {
+        $.post("/cmd", { speed: this.value });
+      });
+    });
+  </script>
+
+  <style>
+    button {
+      margin: 10px 15px;
+      width: 50px;
+      height: 50px;
+    }
+    input[type=range] {
+      margin: 10px 15px;
+      width: 300px;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="container" class="container" align="center">
+    <div style="width:60%; height:40px; line-height:40px; text-align:center; font-size:20px; color:white; background-color:blue; margin:auto">
+      Robot Web Control
+    </div>
+
+    <!-- Camera preview (stream from cam_stream.py at port 8081) -->
+    <div style="margin:12px 0;">
+      <img id="cam" style="max-width:100%; border:1px solid #ddd; border-radius:8px" alt="Camera stream...">
+    </div>
+    <script>
+      // Gắn URL stream theo IP hiện tại của Pi (tránh hardcode)
+      const cam = document.getElementById('cam');
+      const mkUrl = () => 'http://' + location.hostname + ':8081/stream.mjpg';
+      function attachStream() { cam.src = mkUrl(); }
+      // Auto-retry nếu tạm mất kết nối
+      cam.addEventListener('error', () => setTimeout(attachStream, 1500));
+      attachStream();
+    </script>
+
+    <br/>
+
+    <table align="center">
+      <tr><td align="center"><b>Motor Control</b></td></tr>
+      <tr>
+        <td>
+          <div align="center">
+            <button id="forward"   class="btn btn-lg btn-primary glyphicon glyphicon-circle-arrow-up"></button>
+          </div>
+          <div align="center">
+            <button id="turnleft"  class="btn btn-lg btn-primary glyphicon glyphicon-circle-arrow-left"></button>
+            <button id="turnright" class="btn btn-lg btn-primary glyphicon glyphicon-circle-arrow-right"></button>
+          </div>
+          <div align="center">
+            <button id="backward"  class="btn btn-lg btn-primary glyphicon glyphicon-circle-arrow-down"></button>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <p>Speed <input id="speed" type="range" min="20" max="100" value="50"></p>
+  </div>
+</body>
+</html>
